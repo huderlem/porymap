@@ -2,14 +2,18 @@
 #ifndef METATILE_H
 #define METATILE_H
 
-#include "tile.h"
 #include "basegame.h"
 #include "bitpacker.h"
+#include "tile.h"
+#include "utility.h"
+
 #include <QImage>
-#include <QPoint>
-#include <QString>
 #include <QMap>
+#include <QPoint>
 #include <QSet>
+#include <QString>
+
+#include <optional>
 
 class Project;
 
@@ -62,8 +66,8 @@ public:
     static uint32_t getMaxAttributesMask();
     static int getDefaultAttributesSize(BaseGame::Version version);
     static void setLayout(Project*);
-    static QString getMetatileIdString(uint16_t metatileId);
-    static QString getMetatileIdStrings(const QList<uint16_t> &metatileIds);
+    static QString getMetatileIdString(uint16_t metatileId, std::optional<NumberSystemMode> numberSystemMode = {});
+    static QString getMetatileIdStrings(const QList<uint16_t> &metatileIds, std::optional<NumberSystemMode> numberSystemMode = {});
     static QString getLayerName(int layerNum);
     static int numLayers();
     static constexpr int tileWidth() { return 2; }

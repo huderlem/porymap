@@ -229,9 +229,9 @@ QString MetatileImageExporter::getDefaultFileName() const {
         defaultFilename.append("s");
     }
     if (!ui->checkBox_PrimaryTileset->isChecked() && !ui->checkBox_SecondaryTileset->isChecked()) {
-        defaultFilename.append(QString("_%1").arg(Metatile::getMetatileIdString(start)));
+        defaultFilename.append(QString("_%1").arg(Metatile::getMetatileIdString(start, NumberSystemMode::Hexadecimal)));
         if (start != end) {
-            defaultFilename.append(QString("-%1").arg(Metatile::getMetatileIdString(end)));
+            defaultFilename.append(QString("-%1").arg(Metatile::getMetatileIdString(end, NumberSystemMode::Hexadecimal)));
         }
     }
     return QString("%1.png").arg(defaultFilename);

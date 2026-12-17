@@ -44,14 +44,15 @@ QPoint Metatile::coordFromPixmapCoord(const QPointF &pixelCoord) {
 }
 
 static int numMetatileIdChars = 4;
-QString Metatile::getMetatileIdString(uint16_t metatileId) {
-    return Util::getNumberSystemString(metatileId, porymapConfig.tileNumberSystem, numMetatileIdChars);
+QString Metatile::getMetatileIdString(uint16_t metatileId, std::optional<NumberSystemMode> numberSystemMode) {
+    if (!numberSystemMode.has_value()) numberSystemMode = porymapConfig.tileNumberSystem;
+    return Util::getNumberSystemString(metatileId, numberSystemMode.value(), numMetatileIdChars);
 };
 
-QString Metatile::getMetatileIdStrings(const QList<uint16_t> &metatileIds) {
+QString Metatile::getMetatileIdStrings(const QList<uint16_t> &metatileIds, std::optional<NumberSystemMode> numberSystemMode) {
     QStringList metatiles;
     for (auto metatileId : metatileIds)
-        metatiles << Metatile::getMetatileIdString(metatileId);
+        metatiles << Metatile::getMetatileIdString(metatileId, numberSystemMode);
     return metatiles.join(",");
 };
 
