@@ -105,7 +105,7 @@ jobs:
       
       - name: Unzip Static Qt
         if: steps.cache-static-qt.outputs.cache-hit != 'true'
-        run: powershell.exe -Command "Expand-Archive -Path Qt-Static-Windows-mingw-6.9.0.zip -DestinationPath ../Qt"
+        run: 7z x Qt-Static-Windows-mingw-6.9.0.zip -o"../Qt"
       
       - uses: dsaltares/fetch-gh-release-asset@master
         with:
@@ -115,7 +115,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
       
       - name: Unzip mingw
-        run: powershell.exe -Command "Expand-Archive -Path mingw1310_64.zip -DestinationPath ../mingw1310_64"
+        run: 7z x mingw1310_64.zip -o"../mingw1310_64" -y
       
       - name: Add Qt Static to PATH
         run: echo "$env:GITHUB_WORKSPACE/../Qt/6.9.0/bin" | Out-File -Append -FilePath $env:GITHUB_PATH -Encoding utf8
