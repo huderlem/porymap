@@ -88,7 +88,6 @@ jobs:
             GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   build-static-windows:
-    if: false  # Windows job is currently disabled; it's failing to find required modules in the Qt build
     runs-on: windows-latest
     env:
       BUILD_NAME: porymap-windows
@@ -120,6 +119,13 @@ jobs:
       
       - name: Add Qt Static to PATH
         run: echo "$env:GITHUB_WORKSPACE/../Qt/6.9.0/bin" | Out-File -Append -FilePath $env:GITHUB_PATH -Encoding utf8
+
+      - name: Correct Static Qmake Properties
+        run: |
+          @"
+          [Paths]
+          Prefix = ..
+          "@ | Set-Content -Path "$env:GITHUB_WORKSPACE/../Qt/6.9.0/bin/qt.conf"
 
       - name: Add static config to .pro file
         run: echo "CONFIG += qt static" >> porymap.pro
