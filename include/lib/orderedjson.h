@@ -59,7 +59,6 @@
 #include <QVector>
 #include <QPair>
 #include <QFile>
-#include <QTextStream>
 #include <QJsonValue>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -234,10 +233,12 @@ public:
         this->m_indent = 0;
     };
 
+    QByteArray toByteArray() {
+        return m_obj->dump(&m_indent).toUtf8() + '\n';
+    }
+
     void dump(QFile *file) {
-        QTextStream fileStream(file);
-        fileStream << m_obj->dump(&m_indent);
-        fileStream << "\n"; // pad file with newline
+        file->write(toByteArray());
     }
 
 private:

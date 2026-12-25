@@ -524,15 +524,7 @@ bool Layout::saveBlockdata(const QString &root) {
 }
 
 bool Layout::writeBlockdata(const QString &path, const Blockdata &blockdata) const {
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly)) {
-        logError(QString("Failed to write '%1' for %2: %3").arg(path).arg(this->name).arg(file.errorString()));
-        return false;
-    }
-
-    QByteArray data = blockdata.serialize();
-    file.write(data);
-    return true;
+    return Util::writeFileIfChanged(path, blockdata.serialize());
 }
 
 bool Layout::loadBorder(const QString &root) {

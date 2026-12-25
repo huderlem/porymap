@@ -359,6 +359,7 @@ private:
     void logFileWatchStatus();
     void cacheTileset(const QString &label, Tileset *tileset);
 
+    bool saveJson(const QString &path, OrderedJson json);
     bool saveMapLayouts();
     bool saveMapGroups();
     bool saveWildMonData();
