@@ -25,6 +25,7 @@ namespace Util {
     QString toStylesheetString(const QFont &font);
     void show(QWidget *w);
     QString mkpath(const QString& dirPath);
+    bool writeFileIfChanged(const QString &path, const QByteArray &data, bool *written = nullptr);
     QString getFileHash(const QString &filepath);
 
     template <typename T>

@@ -747,14 +747,17 @@ bool Project::readMapLayouts() {
     return true;
 }
 
+bool Project::saveJson(const QString &path, OrderedJson json) {
+    bool written;
+    if (!Util::writeFileIfChanged(path, OrderedJsonDoc(&json).toByteArray(), &written))
+        return false;
+    if (written)
+        ignoreWatchedFileTemporarily(path);
+    return true;
+}
+
 bool Project::saveMapLayouts() {
     QString layoutsFilepath = root + "/" + projectConfig.getFilePath(ProjectFilePath::json_layouts);
-    QFile layoutsFile(layoutsFilepath);
-    if (!layoutsFile.open(QIODevice::WriteOnly)) {
-        logError(QString("Could not open '%1' for writing: %2").arg(layoutsFilepath).arg(layoutsFile.errorString()));
-        return false;
-    }
-
     OrderedJson::object layoutsObj;
     layoutsObj["layouts_table_label"] = this->layoutsLabel;
 
@@ -796,13 +799,7 @@ bool Project::saveMapLayouts() {
     layoutsObj["layouts"] = layoutsArr;
     OrderedJson::append(&layoutsObj, this->customLayoutsData);
 
-    ignoreWatchedFileTemporarily(layoutsFilepath);
-
-    OrderedJson layoutJson(layoutsObj);
-    OrderedJsonDoc jsonDoc(&layoutJson);
-    jsonDoc.dump(&layoutsFile);
-    layoutsFile.close();
-    return true;
+    return saveJson(layoutsFilepath, layoutsObj);
 }
 
 bool Project::watchFile(const QString &filename) {
@@ -921,12 +918,6 @@ bool Project::saveMapGroups() {
     if (!this->hasUnsavedMapGroupChanges) return true;
 
     QString mapGroupsFilepath = QString("%1/%2").arg(root).arg(projectConfig.getFilePath(ProjectFilePath::json_map_groups));
-    QFile mapGroupsFile(mapGroupsFilepath);
-    if (!mapGroupsFile.open(QIODevice::WriteOnly)) {
-        logError(QString("Could not open '%1' for writing: %2").arg(mapGroupsFilepath).arg(mapGroupsFile.errorString()));
-        return false;
-    }
-
     OrderedJson::object mapGroupsObj;
 
     OrderedJson::array groupNamesArr;
@@ -948,12 +939,8 @@ bool Project::saveMapGroups() {
     }
     OrderedJson::append(&mapGroupsObj, this->customMapGroupsData);
 
-    ignoreWatchedFileTemporarily(mapGroupsFilepath);
-
-    OrderedJson mapGroupJson(mapGroupsObj);
-    OrderedJsonDoc jsonDoc(&mapGroupJson);
-    jsonDoc.dump(&mapGroupsFile);
-    mapGroupsFile.close();
+    if (!saveJson(mapGroupsFilepath, mapGroupsObj))
+        return false;
 
     this->hasUnsavedMapGroupChanges = false;
     return true;
@@ -963,12 +950,6 @@ bool Project::saveRegionMapSections() {
     if (!this->hasUnsavedMapsecChanges) return true;
 
     const QString filepath = QString("%1/%2").arg(this->root).arg(projectConfig.getFilePath(ProjectFilePath::json_region_map_entries));
-    QFile file(filepath);
-    if (!file.open(QIODevice::WriteOnly)) {
-        logError(QString("Could not open '%1' for writing: %2").arg(filepath).arg(file.errorString()));
-        return false;
-    }
-
     OrderedJson::array mapSectionArray;
     for (const auto &idName : this->mapSectionIdNamesSaveOrder) {
         const LocationData location = this->locationData.value(idName);
@@ -997,11 +978,8 @@ bool Project::saveRegionMapSections() {
     object[mapSectionsKey] = mapSectionArray;
     OrderedJson::append(&object, this->customMapSectionsData);
 
-    ignoreWatchedFileTemporarily(filepath);
-    OrderedJson json(object);
-    OrderedJsonDoc jsonDoc(&json);
-    jsonDoc.dump(&file);
-    file.close();
+    if (!saveJson(filepath, object))
+        return false;
 
     this->hasUnsavedMapsecChanges = false;
     return true;
@@ -1011,12 +989,6 @@ bool Project::saveWildMonData() {
     if (!this->wildEncountersLoaded) return true;
 
     QString wildEncountersJsonFilepath = QString("%1/%2").arg(root).arg(projectConfig.getFilePath(ProjectFilePath::json_wild_encounters));
-    QFile wildEncountersFile(wildEncountersJsonFilepath);
-    if (!wildEncountersFile.open(QIODevice::WriteOnly)) {
-        logError(QString("Could not open '%1' for writing: %2").arg(wildEncountersJsonFilepath).arg(wildEncountersFile.errorString()));
-        return false;
-    }
-
     OrderedJson::object wildEncountersObject;
     OrderedJson::array wildEncounterGroups;
 
@@ -1058,12 +1030,7 @@ bool Project::saveWildMonData() {
     wildEncountersObject["wild_encounter_groups"] = wildEncounterGroups;
     OrderedJson::append(&wildEncountersObject, this->customWildMonData);
 
-    ignoreWatchedFileTemporarily(wildEncountersJsonFilepath);
-    OrderedJson encounterJson(wildEncountersObject);
-    OrderedJsonDoc jsonDoc(&encounterJson);
-    jsonDoc.dump(&wildEncountersFile);
-    wildEncountersFile.close();
-    return true;
+    return saveJson(wildEncountersJsonFilepath, wildEncountersObject);
 }
 
 // For a map with a constant of 'MAP_FOO', returns a unique 'HEAL_LOCATION_FOO'.
@@ -1075,12 +1042,6 @@ QString Project::getNewHealLocationName(const Map* map) const {
 
 bool Project::saveHealLocations() {
     const QString filepath = QString("%1/%2").arg(this->root).arg(projectConfig.getFilePath(ProjectFilePath::json_heal_locations));
-    QFile file(filepath);
-    if (!file.open(QIODevice::WriteOnly)) {
-        logError(QString("Could not open '%1' for writing: %2").arg(filepath).arg(file.errorString()));
-        return false;
-    }
-
     // Build the JSON data for output.
     QMap<QString, QList<OrderedJson::object>> idNameToJson;
     for (const auto &events : this->healLocations) {
@@ -1110,12 +1071,7 @@ bool Project::saveHealLocations() {
     object["heal_locations"] = eventJsonArr;
     OrderedJson::append(&object, this->customHealLocationsData);
 
-    ignoreWatchedFileTemporarily(filepath);
-    OrderedJson json(object);
-    OrderedJsonDoc jsonDoc(&json);
-    jsonDoc.dump(&file);
-    file.close();
-    return true;
+    return saveJson(filepath, object);
 }
 
 bool Project::saveTilesets(Tileset *primaryTileset, Tileset *secondaryTileset) {
@@ -1378,12 +1334,6 @@ bool Project::saveMap(Map *map, bool skipLayout) {
 
     // Create map.json for map data.
     QString mapFilepath = map->getJsonFilepath();
-    QFile mapFile(mapFilepath);
-    if (!mapFile.open(QIODevice::WriteOnly)) {
-        logError(QString("Could not open '%1' for writing: %2").arg(mapFilepath).arg(mapFile.errorString()));
-        return false;
-    }
-
     OrderedJson::object mapObj;
     // Header values.
     mapObj["id"] = map->constantName();
@@ -1443,6 +1393,12 @@ bool Project::saveMap(Map *map, bool skipLayout) {
         buildEventsJson(Event::Group::Bg, &mapObj);
     }
 
+    // Custom header fields.
+    OrderedJson::append(&mapObj, map->customAttributes());
+
+    if (!saveJson(mapFilepath, mapObj))
+        return false;
+
     // Update the global heal locations array using the Map's heal location events.
     // This won't get saved to disc until Project::saveHealLocations is called.
     QList<HealLocationEvent*> hlEvents;
@@ -1452,16 +1408,6 @@ bool Project::saveMap(Map *map, bool skipLayout) {
     }
     qDeleteAll(this->healLocations[map->constantName()]);
     this->healLocations[map->constantName()] = hlEvents;
-
-    // Custom header fields.
-    OrderedJson::append(&mapObj, map->customAttributes());
-
-    ignoreWatchedFileTemporarily(mapFilepath);
-
-    OrderedJson mapJson(mapObj);
-    OrderedJsonDoc jsonDoc(&mapJson);
-    jsonDoc.dump(&mapFile);
-    mapFile.close();
 
     // Try to record the MAPSEC name in case this is a new name.
     addNewMapsec(map->header()->location());

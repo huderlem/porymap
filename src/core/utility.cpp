@@ -1,5 +1,7 @@
 #include "utility.h"
+#include "log.h"
 
+#include <QFile>
 #include <QCollator>
 #include <QRegularExpression>
 #include <QFileInfo>
@@ -149,4 +151,25 @@ QString Util::getFileHash(const QString &filepath) {
 
     QCryptographicHash hash(QCryptographicHash::Sha256);
     return hash.addData(&file) ? QString(hash.result().toHex()) : QString();
+}
+
+// Preserve timestamps on unchanged build inputs so incremental builds can reuse them.
+bool Util::writeFileIfChanged(const QString &path, const QByteArray &data, bool *written) {
+    if (written)
+        *written = false;
+
+    QFile file(path);
+    if (file.open(QIODevice::ReadOnly)) {
+        if (file.size() == data.size() && file.readAll() == data && file.error() == QFile::NoError)
+            return true;
+        file.close();
+    }
+
+    if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.flush()) {
+        logError(QString("Failed to write '%1': %2").arg(path, file.errorString()));
+        return false;
+    }
+    if (written)
+        *written = true;
+    return true;
 }
